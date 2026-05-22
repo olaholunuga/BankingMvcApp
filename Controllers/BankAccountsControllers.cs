@@ -92,7 +92,7 @@ public class BankAccountsController(ApplicationDbContext context, UserManager<Id
         if (success)
             TempData["Message"] = $"Transfer Successful";
         else
-            TempData["ErrorMessage"] = $"Transfer Failed. Check your balance or for network collisions";
+            TempData["ErrorMessage"] = $"Transfer Failed. Check your balance or network";
 
         return RedirectToAction(nameof(Index));
     }
@@ -103,11 +103,16 @@ public class BankAccountsController(ApplicationDbContext context, UserManager<Id
         var userId = userManager.GetUserId(User);
         var account = await context.BankAccounts.FirstOrDefaultAsync(a => a.UserId == userId);
 
-        if (account == null || amount < 0) return BadRequest();
+        if (account == null || amount < 0)
+        {
+            TempData["ErrorMessage"] = $"The specified account does not exist or the amount is less than zero";
+            return RedirectToAction(nameof(Index));
+        }
 
         if (account.Balance < amount)
         {
-            return BadRequest();
+            TempData["ErrorMessage"] = $"amount specified is more than account balance";
+            return RedirectToAction(nameof(Index));
         }
         else
         {
